@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links"></div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 40px 0 20px;">
+            <h1 style="margin: 0;">All Products</h1>
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" placeholder="Search products..." onkeyup="filterProducts()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+        </div>
+        <div style="display: flex; gap: 30px; align-items: flex-start;">
+            <!-- Filter Sidebar -->
+            <aside style="width: 250px; flex-shrink: 0; background: white; padding: 20px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); border: 1px solid var(--border);">
+                <h3 style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    Filter
+                    <span id="productCount" style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">(0 products)</span>
+                </h3>
+                
+                <div style="margin-bottom: 15px; font-weight: 600; color: var(--text-main);">Categories</div>
+                <div id="filterCategories" style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 5px;">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Loading...</p>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <div style="flex-grow: 1;">
+                <div class="products-grid" id="productsGrid">
+                    <p>Loading products...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let allProducts = [];
+        let allCategories = [];
+        
+        async function loadProducts() {
+            try {
+                // Fetch products and categories concurrently
+                const [productsReq, categoriesReq] = await Promise.all([
+                    api.getProducts(),
+                    api.fetchJSON('/products/categories/all')
+                ]);
+                
+                allProducts = productsReq;
+                allCategories = categoriesReq;
+                
+                renderCategories(allCategories);
+                renderProducts(allProducts);
+            } catch (error) {
+                document.getElementById('productsGrid').innerHTML = '<p style="color: red;">Failed to load data.</p>';
+            }
+        }
+
+        function renderCategories(categories) {
+            const container = document.getElementById('filterCategories');
+            if (categories.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No categories found.</p>';
+                return;
+            }
+
+            container.innerHTML = categories.map(c => `
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem; color: var(--text-main);">
+                    <input type="checkbox" class="category-filter" value="${c.name}" onchange="filterProducts()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                    ${c.name}
+                </label>
+            `).join('');
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Get selected categories
+            const checkboxes = document.querySelectorAll('.category-filter:checked');
+            const selectedCategories = Array.from(checkboxes).map(cb => cb.value);
+
+            const filtered = allProducts.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(query) || (p.category_name && p.category_name.toLowerCase().includes(query));
+                
+                let matchesCategory = true;
+                if (selectedCategories.length > 0) {
+                    matchesCategory = selectedCategories.includes(p.category_name);
+                }
+
+                return matchesSearch && matchesCategory;
+            });
+            
+            renderProducts(filtered);
+        }
+
+        function renderProducts(products) {
+            document.getElementById('productCount').textContent = `(${products.length} products)`;
+            const grid = document.getElementById('productsGrid');
+            
+            if (products.length === 0) {
+                grid.innerHTML = '<p>No products found matching your search.</p>';
+                return;
+            }
+
+            grid.innerHTML = products.map(p => {
+                    let discountHTML = '';
+                    if (p.custom_discount_text) {
+                        discountHTML = `<div class="badge-sale">${p.custom_discount_text}</div>`;
+                    } else {
+                        const discount = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+                        if (discount > 0) discountHTML = `<div class="badge-sale">${discount}% OFF</div>`;
+                    }
+                    
+                    const customTagHTML = p.custom_tag ? `<div class="badge-tag">${p.custom_tag}</div>` : '';
+
+                    return `
+                    <div class="product-card">
+                        <a href="/product-details.html?slug=${p.slug}" class="product-image-wrap" style="position: relative;">
+                            ${discountHTML}
+                            ${customTagHTML}
+                            <img src="${p.image_url || 'https://placehold.co/400x400/e2e8f0/4a5568?text=No+Image'}" alt="${p.name}">
+                        </a>
+                        <div class="product-info">
+                            <div class="product-category">${p.category_name || 'Spices'}</div>
+                            <h3 class="product-title"><a href="/product-details.html?slug=${p.slug}" style="color: inherit;">${p.name}</a></h3>
+                            <div class="product-price">
+                                ${ui.formatCurrency(p.price)} 
+                                ${p.mrp > p.price ? `<span class="mrp">${ui.formatCurrency(p.mrp)}</span>` : ''}
+                            </div>
+                            <a href="/product-details.html?slug=${p.slug}" class="btn btn-primary" style="width: 100%; margin-top: auto;">View Details</a>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+        }
+        loadProducts();
+    </script>
+</body>
+</html>

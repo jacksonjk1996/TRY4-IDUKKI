@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idukki Roots - Authentic Kerala Spices</title>
+    <meta name="description" content="Buy premium and authentic spices directly from Idukki, Kerala. Zero middleman, 100% natural.">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo" id="brandName">Idukki Roots</a>
+            <div class="nav-links">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </nav>
+    <style>
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            height: 400px; /* Minimized size */
+            overflow: hidden;
+            background: #e2e8f0;
+        }
+        .carousel-slide {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .carousel-slide.active {
+            opacity: 1;
+            z-index: 1;
+        }
+        .carousel-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(26, 59, 30, 0.5); /* Deep green overlay */
+            z-index: 1;
+        }
+        .carousel-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            color: white;
+            padding: 20px;
+        }
+        .carousel-content h1 {
+            color: white;
+            font-size: 2.5rem;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            margin-bottom: 0;
+        }
+        .carousel-control {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0,0,0,0.4);
+            color: white;
+            border: none;
+            padding: 10px;
+            cursor: pointer;
+            z-index: 5;
+            font-size: 24px;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+        .carousel-control:hover { background: rgba(0,0,0,0.7); }
+        .carousel-control.prev { left: 20px; }
+        .carousel-control.next { right: 20px; }
+    </style>
+
+    <header class="carousel-container" id="bannerCarousel" style="display: none;">
+        <!-- Banners injected via JS -->
+    </header>
+
+    <main class="container" id="featuredProducts" style="margin-top: 40px; scroll-margin-top: 80px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin: 0;">All Products</h2>
+            <div id="searchBox" class="search-wrapper">
+                <input type="text" id="searchInput" placeholder="Search products..." onkeyup="filterProducts()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 30px; align-items: flex-start;">
+            <!-- Filter Sidebar -->
+            <aside style="width: 250px; flex-shrink: 0; background: white; padding: 20px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); border: 1px solid var(--border);">
+                <h3 style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    Filter
+                    <span id="productCount" style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">(0 products)</span>
+                </h3>
+                
+                <div style="margin-bottom: 15px; font-weight: 600; color: var(--text-main);">Categories</div>
+                <div id="filterCategories" style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 5px;">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Loading...</p>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <div style="flex-grow: 1;">
+                <div class="products-grid" id="productsGrid">
+                    <p style="text-align: center; width: 100%;">Loading products...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3 id="footerBrand">Idukki Roots</h3>
+                    <p id="footerAddress">Loading address...</p>
+                    <p id="footerContact">Loading contact...</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <p><a href="/products.html" style="color: white;">Shop</a></p>
+                    <p><a href="/cart.html" style="color: white;">Cart</a></p>
+                    <p><a href="#" onclick="ui.toggleLoginDrawer(); return false;" style="color: white;">Login</a></p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; <span id="year"></span> Idukki Roots. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/api.js"></script>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        let allProducts = [];
+        let allCategories = [];
+
+        function renderCategories(categories) {
+            const container = document.getElementById('filterCategories');
+            if (categories.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No categories found.</p>';
+                return;
+            }
+
+            container.innerHTML = categories.map(c => `
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem; color: var(--text-main);">
+                    <input type="checkbox" class="category-filter" value="${c.name}" onchange="filterProducts()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                    ${c.name}
+                </label>
+            `).join('');
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            
+            const checkboxes = document.querySelectorAll('.category-filter:checked');
+            const selectedCategories = Array.from(checkboxes).map(cb => cb.value);
+
+            const filtered = allProducts.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(query) || (p.category_name && p.category_name.toLowerCase().includes(query));
+                
+                let matchesCategory = true;
+                if (selectedCategories.length > 0) {
+                    matchesCategory = selectedCategories.includes(p.category_name);
+                }
+
+                return matchesSearch && matchesCategory;
+            });
+            
+            renderProducts(filtered);
+
+            // If a search query is active and the user is near the top of the page, scroll down to show results
+            if (query.length > 0 && window.scrollY < 400) {
+                const productsHeader = document.querySelector('h2'); // The "All Products" header
+                if (productsHeader) {
+                    const y = productsHeader.getBoundingClientRect().top + window.scrollY - 80;
+                    window.scrollTo({ top: y, behavior: 'smooth' });
+                }
+            }
+        }
+
+        function renderProducts(products) {
+            document.getElementById('productCount').textContent = `(${products.length} products)`;
+            const grid = document.getElementById('productsGrid');
+            
+            if (products.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; width: 100%;">No products found matching your criteria.</p>';
+                return;
+            }
+
+            grid.innerHTML = products.map(p => {
+                let discountHTML = '';
+                if (p.custom_discount_text) {
+                    discountHTML = `<div class="badge-sale">${p.custom_discount_text}</div>`;
+                } else {
+                    const discount = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+                    if (discount > 0) discountHTML = `<div class="badge-sale">${discount}% OFF</div>`;
+                }
+                
+                const customTagHTML = p.custom_tag ? `<div class="badge-tag">${p.custom_tag}</div>` : '';
+
+                return `
+                <div class="product-card">
+                    <a href="/product-details.html?slug=${p.slug}" class="product-image-wrap" style="position: relative;">
+                        ${discountHTML}
+                        ${customTagHTML}
+                        <img src="${p.image_url || 'https://placehold.co/400x400/e2e8f0/4a5568?text=No+Image'}" alt="${p.name}">
+                    </a>
+                    <div class="product-info">
+                        <div class="product-category">${p.category_name || 'Spices'}</div>
+                        <h3 class="product-title"><a href="/product-details.html?slug=${p.slug}" style="color: inherit;">${p.name}</a></h3>
+                        <div class="product-price">
+                            ${ui.formatCurrency(p.price)} 
+                            ${p.mrp > p.price ? `<span class="mrp">${ui.formatCurrency(p.mrp)}</span>` : ''}
+                        </div>
+                        <a href="/product-details.html?slug=${p.slug}" class="btn btn-primary" style="width: 100%; margin-top: auto;">View Details</a>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function initHome() {
+            try {
+                // Load Settings
+                const settings = await api.getSettings();
+                if(settings.business_name) {
+                    document.title = `${settings.business_name} - Authentic Kerala Spices`;
+                    document.getElementById('brandName').textContent = settings.business_name;
+                    document.getElementById('footerBrand').textContent = settings.business_name;
+                }
+                if(settings.business_address) document.getElementById('footerAddress').textContent = settings.business_address;
+                if(settings.business_phone || settings.business_email) {
+                    document.getElementById('footerContact').innerHTML = `
+                        ${settings.business_phone || ''} <br>
+                        ${settings.business_email || ''}
+                    `;
+                }
+
+                // Load Products and Categories
+                const [productsReq, categoriesReq] = await Promise.all([
+                    api.getProducts(),
+                    api.fetchJSON('/products/categories/all')
+                ]);
+                
+                allProducts = productsReq;
+                allCategories = categoriesReq;
+                
+                renderCategories(allCategories);
+                renderProducts(allProducts);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('productsGrid').innerHTML = '<p style="text-align: center; color: red;">Failed to load data.</p>';
+            }
+
+            // Load Banners
+            try {
+                const banners = await api.fetchJSON('/settings/banners');
+                if (banners && banners.length > 0) {
+                    const carousel = document.getElementById('bannerCarousel');
+                    carousel.style.display = 'block';
+                    carousel.style.position = 'relative'; // ensure absolute child positions correctly
+                    carousel.innerHTML = banners.map((b, index) => `
+                        <div class="carousel-slide ${index === 0 ? 'active' : ''}" style="background-image: url('${b.image_url}');">
+                            <div class="carousel-overlay"></div>
+                            <div class="carousel-content">
+                                <h1>${b.title || ''}</h1>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    // Move search box to banner and style it big
+                    const searchBox = document.getElementById('searchBox');
+                    if (searchBox) {
+                        searchBox.style.position = 'absolute';
+                        searchBox.style.top = '30px';
+                        searchBox.style.right = '30px';
+                        searchBox.style.zIndex = '10';
+                        searchBox.style.maxWidth = '450px';
+                        
+                        const input = searchBox.querySelector('input');
+                        if (input) {
+                            input.style.padding = '16px 20px 16px 50px';
+                            input.style.fontSize = '1.1rem';
+                            input.style.borderRadius = '50px';
+                            input.style.background = 'rgba(255, 255, 255, 0.95)';
+                            input.style.boxShadow = '0 4px 20px rgba(0,0,0,0.15)';
+                        }
+                        
+                        const icon = searchBox.querySelector('svg');
+                        if (icon) {
+                            icon.style.left = '18px';
+                            icon.style.top = '16px';
+                            icon.style.width = '22px';
+                            icon.style.height = '22px';
+                            icon.style.color = '#555';
+                        }
+                        
+                        carousel.appendChild(searchBox);
+                    }
+
+                    if (banners.length > 1) {
+                        carousel.insertAdjacentHTML('beforeend', `
+                            <button class="carousel-control prev" onclick="moveSlide(-1)">&#10094;</button>
+                            <button class="carousel-control next" onclick="moveSlide(1)">&#10095;</button>
+                        `);
+
+                        window.carouselIndex = 0;
+                        window.carouselTimer = setInterval(() => window.moveSlide(1), 5000);
+                        
+                        window.moveSlide = function(direction) {
+                            const slides = document.querySelectorAll('.carousel-slide');
+                            if (slides.length === 0) return;
+                            slides[window.carouselIndex].classList.remove('active');
+                            window.carouselIndex = (window.carouselIndex + direction + slides.length) % slides.length;
+                            slides[window.carouselIndex].classList.add('active');
+                            
+                            // Reset timer
+                            clearInterval(window.carouselTimer);
+                            window.carouselTimer = setInterval(() => window.moveSlide(1), 5000);
+                        };
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load banners', error);
+            }
+        }
+
+        initHome();
+    </script>
+</body>
+</html>

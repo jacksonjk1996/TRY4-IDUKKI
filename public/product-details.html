@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .product-detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            padding: 40px 0;
+        }
+        .main-image {
+            width: 100%;
+            border-radius: var(--radius-lg);
+            background: #f0f0f0;
+        }
+        .variant-selector {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .variant-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            background: var(--surface-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .variant-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+        @media (max-width: 768px) {
+            .product-detail-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links"></div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-nav">
+            <a href="javascript:history.back()">&larr; Back</a>
+            <span class="nav-sep">/</span>
+            <a href="/">Home</a>
+        </div>
+        <div id="productContainer">
+            <p style="padding: 50px 0; text-align: center;">Loading product...</p>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentProduct = null;
+        let selectedVariant = null;
+        let selectedQty = 1;
+        let reviewsData = { reviews: [], aggregate: { average: 0, count: 0 } };
+
+        async function loadProduct() {
+            const params = new URLSearchParams(window.location.search);
+            const slug = params.get('slug');
+            
+            if (!slug) {
+                document.getElementById('productContainer').innerHTML = '<p>Product not found.</p>';
+                return;
+            }
+
+            try {
+                currentProduct = await api.getProductBySlug(slug);
+                document.title = `${currentProduct.name} - Idukki Roots`;
+                selectedVariant = currentProduct.variants[0];
+                
+                try {
+                    reviewsData = await api.fetchJSON(`/products/${currentProduct.id}/reviews`);
+                } catch(e) { console.error("Could not fetch reviews", e); }
+                
+                renderProduct();
+            } catch (error) {
+                document.getElementById('productContainer').innerHTML = '<p style="color:red;">Error loading product.</p>';
+            }
+        }
+
+        function selectVariant(id) {
+            selectedVariant = currentProduct.variants.find(v => v.id === id);
+            renderProduct();
+        }
+
+        function updateQty(change) {
+            let newQty = selectedQty + change;
+            if (newQty < 1) newQty = 1;
+            if (newQty > 6) newQty = 6;
+            selectedQty = newQty;
+            document.getElementById('qtyDisplay').textContent = selectedQty;
+        }
+
+        function handleAddToCart() {
+            if(!selectedVariant) return;
+            api.addToCart(selectedVariant, currentProduct, selectedQty);
+            ui.showToast('Added to cart');
+        }
+
+        function handleBuyNow() {
+            if(!selectedVariant) return;
+            if(!api.isLoggedIn()) {
+                localStorage.removeItem('cart'); // Guests only buy one item at a time since no cart
+            }
+            api.addToCart(selectedVariant, currentProduct, selectedQty);
+            window.location.href = '/checkout.html';
+        }
+
+        function renderProduct() {
+            const c = document.getElementById('productContainer');
+            const primaryImage = currentProduct.images.length > 0 ? currentProduct.images[0].image_url : 'https://placehold.co/600x600?text=No+Image';
+            const discount = selectedVariant.mrp > selectedVariant.price ? Math.round(((selectedVariant.mrp - selectedVariant.price) / selectedVariant.mrp) * 100) : 0;
+            
+            c.innerHTML = `
+                <div class="product-detail-grid">
+                    <div style="position: relative;">
+                        ${discount > 0 ? `<div class="badge-sale" style="font-size: 1rem; padding: 8px 15px;">${discount}% OFF</div>` : ''}
+                        <img src="${primaryImage}" alt="${currentProduct.name}" class="main-image" id="mainProductImage">
+                        
+                        ${currentProduct.images && currentProduct.images.length > 1 ? `
+                            <div style="display: flex; gap: 10px; margin-top: 15px; overflow-x: auto; padding-bottom: 5px;">
+                                ${currentProduct.images.map(img => `
+                                    <img src="${img.image_url}" alt="Thumbnail" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-md); cursor: pointer; border: 2px solid transparent;" 
+                                         onclick="document.getElementById('mainProductImage').src = this.src; Array.from(this.parentElement.children).forEach(c => c.style.borderColor = 'transparent'); this.style.borderColor = 'var(--primary)';">
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div>
+                        <div class="product-category">${currentProduct.category_name || ''}</div>
+                        <h1 style="margin-bottom: 5px;">${currentProduct.name}</h1>
+                        <div style="margin-bottom: 15px; color: #f59e0b; font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 5px; cursor: pointer;" onclick="document.getElementById('reviews-section').scrollIntoView({behavior: 'smooth'})">
+                            ${reviewsData.aggregate.count > 0 ? `⭐ ${(Math.round(reviewsData.aggregate.average * 10) / 10).toFixed(1)} <span style="color:var(--text-muted); font-size:0.9rem; font-weight:normal; text-decoration: underline;">(${reviewsData.aggregate.count} reviews)</span>` : `<span style="color:var(--text-muted); font-size:0.9rem; font-weight:normal; text-decoration: underline;">No reviews yet</span>`}
+                        </div>
+                        
+                        <div class="product-price" style="font-size: 2rem; display: flex; align-items: center; gap: 15px;">
+                            ${ui.formatCurrency(selectedVariant.price)}
+                            ${selectedVariant.mrp > selectedVariant.price ? `<span class="mrp" style="font-size: 1.2rem; margin:0;">${ui.formatCurrency(selectedVariant.mrp)}</span>` : ''}
+                            ${discount > 0 ? `<span style="font-size: 1rem; color: var(--success); font-weight: 600; background: rgba(56,161,105,0.1); padding: 4px 8px; border-radius: 4px;">Save ${discount}%</span>` : ''}
+                        </div>
+                        
+                        <div style="margin-top: 20px;">
+                            <label class="form-label">Select Quantity/Weight:</label>
+                            <div class="variant-selector">
+                                ${currentProduct.variants.map(v => `
+                                    <button class="variant-btn ${v.id === selectedVariant.id ? 'active' : ''}" 
+                                            onclick="selectVariant(${v.id})">
+                                        ${v.weight_value}${v.weight_unit}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <p style="margin: 20px 0; color: ${selectedVariant.stock > 0 ? 'var(--success)' : 'var(--error)'}">
+                            ${selectedVariant.stock > 0 ? `In Stock (${selectedVariant.stock} available)` : 'Out of Stock'}
+                        </p>
+
+                        ${api.isLoggedIn() && api.getUser().role === 'admin' ? 
+                            `<div style="margin-top: 20px; padding: 15px; background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; border-radius: var(--radius-md); color: #b45309;">
+                                <strong>Admin View:</strong> Purchasing is disabled for admin accounts.
+                            </div>` 
+                            : 
+                            `<div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                                <div style="display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); padding: 5px 15px; border-radius: var(--radius-md);">
+                                    <button class="btn btn-outline" style="border:none; font-size: 1.2rem; padding: 5px;" onclick="updateQty(-1)">-</button>
+                                    <span id="qtyDisplay" style="font-weight: bold; font-size: 1.1rem;">${selectedQty}</span>
+                                    <button class="btn btn-outline" style="border:none; font-size: 1.2rem; padding: 5px;" onclick="updateQty(1)">+</button>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 15px;">
+                                ${api.isLoggedIn() ? `
+                                <button class="btn btn-outline" style="flex: 1; padding: 15px;" 
+                                        onclick="handleAddToCart()" 
+                                        ${selectedVariant.stock <= 0 ? 'disabled' : ''}>
+                                    Add to Cart
+                                </button>
+                                ` : `
+                                <button class="btn btn-outline" style="flex: 1; padding: 15px;" 
+                                        onclick="ui.toggleLoginDrawer(); return false;">
+                                    Login to Add to Cart
+                                </button>
+                                `}
+                                <button class="btn btn-primary" style="flex: 1; padding: 15px;" 
+                                        onclick="handleBuyNow()" 
+                                        ${selectedVariant.stock <= 0 ? 'disabled' : ''}>
+                                    Buy Now
+                                </button>
+                            </div>`
+                        }
+                        <div style="margin-top: 40px; border-top: 1px solid var(--border); padding-top: 20px;">
+                            <h3>Description</h3>
+                            <p style="margin-top: 10px; white-space: pre-line; color: var(--text-muted);">${currentProduct.description || 'No description available.'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reviews-section" style="margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--border);">
+                    <h2>Customer Feedbacks & Reviews</h2>
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 30px; margin-top: 30px; max-width: 800px;">
+                        
+                        <div style="background: #f8fafc; padding: 25px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+                            <h3>Write a Review</h3>
+                            <form onsubmit="submitReview(event)" style="margin-top: 15px;">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                                    <div>
+                                        <label class="form-label">Your Name</label>
+                                        <input type="text" id="review_name" class="form-control" required placeholder="John Doe" value="${api.isLoggedIn() ? api.getUser().first_name + ' ' + (api.getUser().last_name || '') : ''}" ${api.isLoggedIn() ? 'readonly style="background: #e2e8f0; cursor: not-allowed;"' : ''}>
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Rating (1-5 Stars)</label>
+                                        <select id="review_rating" class="form-control" required>
+                                            <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+                                            <option value="4">⭐⭐⭐⭐ (4/5)</option>
+                                            <option value="3">⭐⭐⭐ (3/5)</option>
+                                            <option value="2">⭐⭐ (2/5)</option>
+                                            <option value="1">⭐ (1/5)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="margin-bottom: 15px;">
+                                    <label class="form-label">Your Feedback</label>
+                                    <textarea id="review_comment" class="form-control" rows="3" placeholder="Tell others what you think about this product..." required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Submit Review</button>
+                            </form>
+                        </div>
+
+                        <div>
+                            <h3>Recent Reviews</h3>
+                            <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 20px;">
+                                ${reviewsData.reviews.length === 0 ? '<p style="color:var(--text-muted);">Be the first to review this product!</p>' : reviewsData.reviews.map(r => `
+                                    <div style="border-bottom: 1px solid var(--border); padding-bottom: 20px;">
+                                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                            <strong>${r.user_name}</strong>
+                                            <span style="color: var(--text-muted); font-size: 0.85rem;">${new Date(r.created_at).toLocaleDateString()}</span>
+                                        </div>
+                                        <div style="color: #f59e0b; font-size: 1.1rem; margin-bottom: 10px;">${'⭐'.repeat(r.rating)}</div>
+                                        <p style="margin: 0; color: var(--text-main);">${r.comment}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        async function submitReview(e) {
+            e.preventDefault();
+            const name = document.getElementById('review_name').value;
+            const rating = parseInt(document.getElementById('review_rating').value);
+            const comment = document.getElementById('review_comment').value;
+
+            try {
+                await api.fetchJSON(`/products/${currentProduct.id}/reviews`, {
+                    method: 'POST',
+                    body: JSON.stringify({ user_name: name, rating, comment })
+                });
+                ui.showToast('Review submitted successfully!');
+                
+                // Refresh product page to show new review
+                loadProduct();
+            } catch (error) {
+                ui.showToast(error.message, 'error');
+            }
+        }
+
+        loadProduct();
+    </script>
+</body>
+</html>

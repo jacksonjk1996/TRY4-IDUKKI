@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .order-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            background: white;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .order-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background: var(--primary);
+            color: white;
+        }
+        .order-status.cancelled { background: var(--error); }
+        .order-status.pending { background: #f59e0b; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius-md);
+            width: 90%; max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links">
+                <a href="/products.html">Shop</a>
+                <a href="/cart.html">Cart</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div id="successMessage" style="display: none; background: rgba(56, 161, 105, 0.1); border: 1px solid var(--success); color: var(--success); padding: 20px; border-radius: var(--radius-md); text-align: center; margin: 40px 0;">
+            <h2>Order Placed Successfully!</h2>
+            <p>Thank you for your purchase. We are processing your order.</p>
+        </div>
+
+        <h1 style="margin: 40px 0 20px;">My Orders</h1>
+        <div id="ordersList">Loading orders...</div>
+    </main>
+
+    <!-- Cancellation Modal -->
+    <div id="cancelModal" class="modal">
+        <div class="modal-content">
+            <h3>Request Cancellation</h3>
+            <p style="margin: 15px 0; color: var(--text-muted); font-size: 0.9rem;">
+                Please provide your GPay number. Once approved, the refund will be sent to this number.
+            </p>
+            <div class="form-group">
+                <label class="form-label">GPay Number</label>
+                <input type="text" id="gpayNumber" class="form-control" placeholder="Enter 10-digit mobile number">
+            </div>
+            <input type="hidden" id="cancelOrderId">
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-primary" style="flex:1" onclick="submitCancelRequest()">Submit Request</button>
+                <button class="btn btn-outline" style="flex:1" onclick="closeCancelModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const isSuccess = urlParams.get('success') === 'true';
+
+        if (!api.isLoggedIn()) {
+            if (isSuccess) {
+                document.getElementById('ordersList').style.display = 'none';
+                document.querySelector('h1').style.display = 'none';
+            } else {
+                window.location.href = '/?login=true';
+            }
+        }
+
+        if (isSuccess) {
+            document.getElementById('successMessage').style.display = 'block';
+        }
+
+        async function loadOrders() {
+            if (!api.isLoggedIn()) return;
+            try {
+                const orders = await api.fetchJSON('/orders/my-orders');
+                const container = document.getElementById('ordersList');
+                
+                if (orders.length === 0) {
+                    container.innerHTML = '<p>You have no orders yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = orders.map(o => {
+                    const isCancellable = !['SHIPPED', 'DELIVERED', 'CANCELLED'].includes(o.status) && o.cancel_request_status !== 'PENDING';
+                    const statusClass = o.status === 'CANCELLED' ? 'cancelled' : (o.status === 'PENDING' ? 'pending' : '');
+                    
+                    return `
+                        <div class="order-card">
+                            <div class="order-header">
+                                <div>
+                                    <h3 style="margin:0;">Order #${o.order_number}</h3>
+                                    <small style="color: var(--text-muted);">${new Date(o.created_at).toLocaleDateString()}</small>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div class="order-status ${statusClass}">${o.status}</div>
+                                    ${o.cancel_request_status === 'PENDING' ? '<div style="color:var(--error); font-size:0.8rem; margin-top:5px;">Cancellation Requested</div>' : ''}
+                                </div>
+                            </div>
+                            
+                            <div style="margin-bottom: 15px;">
+                                ${o.items.map(item => `
+                                    <div style="display:flex; justify-content:space-between; margin-bottom: 5px;">
+                                        <span>${item.quantity}x ${item.product_name} (${item.variant_details})</span>
+                                        <span>${ui.formatCurrency(item.price * item.quantity)}</span>
+                                    </div>
+                                `).join('')}
+                                <div style="display:flex; justify-content:space-between; margin-bottom: 5px; color: var(--text-muted); font-size: 0.9rem;">
+                                    <span>Shipping</span>
+                                    <span>FREE</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom: 5px; color: var(--text-muted); font-size: 0.9rem;">
+                                    <span>Service Charge</span>
+                                    <span>${ui.formatCurrency(o.service_charge || 10)}</span>
+                                </div>
+                            </div>
+                            
+                            <div style="display:flex; justify-content:space-between; border-top: 1px solid var(--border); padding-top: 15px;">
+                                <strong>Total: ${ui.formatCurrency(o.total)}</strong>
+                                ${isCancellable ? `<button class="btn btn-outline" style="padding: 5px 15px; border-color:var(--error); color:var(--error);" onclick="openCancelModal(${o.id})">Cancel Order</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                document.getElementById('ordersList').innerHTML = '<p style="color:red;">Error loading orders.</p>';
+            }
+        }
+
+        function openCancelModal(orderId) {
+            document.getElementById('cancelOrderId').value = orderId;
+            document.getElementById('gpayNumber').value = '';
+            document.getElementById('cancelModal').style.display = 'flex';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancelModal').style.display = 'none';
+        }
+
+        async function submitCancelRequest() {
+            const orderId = document.getElementById('cancelOrderId').value;
+            const gpayNumber = document.getElementById('gpayNumber').value.trim();
+            
+            if (!gpayNumber) return ui.showToast('Please enter your GPay number', 'error');
+
+            try {
+                await api.fetchJSON(`/orders/${orderId}/cancel-request`, {
+                    method: 'POST',
+                    body: JSON.stringify({ refund_gpay_number: gpayNumber })
+                });
+                
+                ui.showToast('Cancellation request submitted.');
+                closeCancelModal();
+                loadOrders();
+            } catch (error) {
+                ui.showToast(error.message, 'error');
+            }
+        }
+
+        loadOrders();
+    </script>
+</body>
+</html>

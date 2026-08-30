@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .checkout-step {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .address-card {
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: var(--radius-md);
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .address-card.selected {
+            border-color: var(--primary);
+            background: rgba(47, 133, 90, 0.05);
+        }
+        .payment-method {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .payment-method.selected {
+            border-color: var(--primary);
+            background: rgba(47, 133, 90, 0.05);
+        }
+        #upiDetails {
+            display: none;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            margin-top: 15px;
+            border: 1px dashed var(--border);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links"></div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-nav">
+            <a href="/cart.html">&larr; Back to Cart</a>
+        </div>
+        <h1 style="margin-top: 20px;">Checkout</h1>
+        <div class="checkout-grid">
+            <div class="card">
+                <div class="checkout-step" id="addressStep">
+                    <h2>1. Delivery Address</h2>
+                    <div id="addressList" style="margin-top: 20px;">Loading addresses...</div>
+                    <button id="addAddressBtn" class="btn btn-outline" style="margin-top: 15px;" onclick="showAddressForm()">+ Add New Address</button>
+                    
+                    <form id="addressForm" style="display: none; margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: var(--radius-md);">
+                        <input type="hidden" id="a_id">
+                        <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="a_name" class="form-control" required></div>
+                        <div class="form-group"><label class="form-label">Email (Optional)</label><input type="email" id="a_email" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Phone</label><input type="tel" id="a_phone" class="form-control" required pattern="[0-9]{10}" maxlength="10" title="Please enter exactly 10 digits"></div>
+                        <div class="form-group"><label class="form-label">Address Line 1</label><input type="text" id="a_line1" class="form-control" required></div>
+                        <div class="form-group"><label class="form-label">Address Line 2 (Optional)</label><input type="text" id="a_line2" class="form-control"></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                            <div class="form-group"><label class="form-label">City</label><input type="text" id="a_city" class="form-control" required></div>
+                            <div class="form-group"><label class="form-label">State</label>
+                                <select id="a_state" class="form-control" required>
+                                    <option value="">Select State</option>
+                                    <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                    <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                                    <option value="Assam">Assam</option>
+                                    <option value="Bihar">Bihar</option>
+                                    <option value="Chhattisgarh">Chhattisgarh</option>
+                                    <option value="Goa">Goa</option>
+                                    <option value="Gujarat">Gujarat</option>
+                                    <option value="Haryana">Haryana</option>
+                                    <option value="Himachal Pradesh">Himachal Pradesh</option>
+                                    <option value="Jharkhand">Jharkhand</option>
+                                    <option value="Karnataka">Karnataka</option>
+                                    <option value="Kerala">Kerala</option>
+                                    <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                    <option value="Maharashtra">Maharashtra</option>
+                                    <option value="Manipur">Manipur</option>
+                                    <option value="Meghalaya">Meghalaya</option>
+                                    <option value="Mizoram">Mizoram</option>
+                                    <option value="Nagaland">Nagaland</option>
+                                    <option value="Odisha">Odisha</option>
+                                    <option value="Punjab">Punjab</option>
+                                    <option value="Rajasthan">Rajasthan</option>
+                                    <option value="Sikkim">Sikkim</option>
+                                    <option value="Tamil Nadu">Tamil Nadu</option>
+                                    <option value="Telangana">Telangana</option>
+                                    <option value="Tripura">Tripura</option>
+                                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                    <option value="Uttarakhand">Uttarakhand</option>
+                                    <option value="West Bengal">West Bengal</option>
+                                    <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                                    <option value="Chandigarh">Chandigarh</option>
+                                    <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
+                                    <option value="Delhi">Delhi</option>
+                                    <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                                    <option value="Ladakh">Ladakh</option>
+                                    <option value="Lakshadweep">Lakshadweep</option>
+                                    <option value="Puducherry">Puducherry</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label class="form-label">PIN Code</label><input type="text" id="a_pin" class="form-control" required pattern="[0-9]{6}" maxlength="6" title="Please enter exactly 6 digits"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Address</button>
+                        <button type="button" class="btn btn-outline" onclick="hideAddressForm()">Cancel</button>
+                    </form>
+                </div>
+
+                <div class="checkout-step">
+                    <h2>2. Payment Method</h2>
+                    <div style="margin-top: 20px;">
+                        <label class="payment-method" id="pm_upi" onclick="selectPayment('UPI')">
+                            <input type="radio" name="pm" value="UPI">
+                            <div>
+                                <strong>Manual UPI Payment</strong>
+                                <div style="font-size: 0.85rem; color: var(--text-muted);">Pay via GPay, PhonePe, Paytm, etc. (Requires screenshot upload)</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="upiDetails">
+                        <h3 style="margin-bottom: 15px;">UPI Payment Instructions</h3>
+                        <p>1. Open your UPI App (GPay, PhonePe, Paytm, etc.)</p>
+                        <p>2. Pay the exact Total Amount to the UPI ID below.</p>
+                        <div style="margin: 15px 0; padding: 15px; background: white; border-radius: var(--radius-md); border: 1px solid var(--primary); display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-around;">
+                            <div style="text-align: center;">
+                                <div id="qrCodeDisplay" style="display: none; margin-bottom: 10px;"></div>
+                                <div id="upiIdDisplay" style="font-size: 1.1rem; font-weight: bold; padding: 5px 15px; background: var(--bg-color); border-radius: 20px; display: inline-block;">loading...</div>
+                            </div>
+                            <div style="text-align: left; padding-left: 20px; border-left: 1px dashed var(--border);">
+                                <h4 style="margin-top: 0; margin-bottom: 10px; color: var(--primary);">Bank Transfer Details</h4>
+                                <div id="bankDetailsDisplay">
+                                    <!-- Populated by JS from settings -->
+                                    <p>Loading bank details...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <p>3. After payment, enter the UTR / Transaction ID below and upload the success screenshot.</p>
+                        
+                        <div style="margin-top: 20px;">
+                            <div class="form-group">
+                                <label class="form-label">12-Digit UTR / Transaction ID</label>
+                                <input type="text" id="utr" class="form-control" placeholder="e.g. 3021XXXXXXXX">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Upload Payment Screenshot</label>
+                                <input type="file" id="screenshot" class="form-control" accept="image/jpeg, image/png, image/webp">
+                                <small style="color: var(--text-muted);">Max 5MB (JPG, PNG, WEBP)</small>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 25px; padding-top: 20px; border-top: 1px dashed var(--border); text-align: center;">
+                            <p style="margin-bottom: 10px; color: var(--text-muted);">Having issues with payment?</p>
+                            <button class="btn btn-outline" style="border-color: #25D366; color: #25D366; display: inline-flex; align-items: center; gap: 8px;" onclick="handlePaymentIssue()">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+                                Contact Support
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="align-self: start; position: sticky; top: 100px;">
+                <h3>Order Summary</h3>
+                <div id="checkoutItems" style="margin: 20px 0; border-bottom: 1px solid var(--border); padding-bottom: 15px;"></div>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <span>Subtotal</span>
+                    <span id="c_subtotal">₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <span>Shipping</span>
+                    <span style="color: var(--success); font-weight: bold;">FREE</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <span>Service Charge</span>
+                    <span id="c_service_charge">₹10</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); font-size: 1.25rem; font-weight: bold;">
+                    <span>Total</span>
+                    <span id="c_total">₹0</span>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 15px; font-size: 1.1rem;" onclick="placeOrder()" id="placeOrderBtn">Place Order</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let cart = api.getCart();
+        if (cart.length === 0) window.location.href = '/cart.html';
+
+        let settings = {};
+        let userAddresses = [];
+        let guestAddress = null;
+        let selectedAddressId = null;
+        let selectedPayment = null;
+        let subtotal = 0;
+        let productsCache = [];
+
+        async function initCheckout() {
+            try {
+                // Fetch public settings for UPI details and WhatsApp support
+                async function loadPaymentSettings() {
+                    try {
+                        settings = await api.fetchJSON('/settings');
+                        if (settings.upi_id) {
+                            document.getElementById('upiIdDisplay').textContent = settings.upi_id;
+                        } else {
+                            document.getElementById('upiIdDisplay').textContent = 'Not configured';
+                        }
+                        
+                        if (settings.payment_qr_url) {
+                            const qrDisplay = document.getElementById('qrCodeDisplay');
+                            qrDisplay.innerHTML = `<img src="${settings.payment_qr_url}" style="width: 200px; max-width: 100%; border-radius: var(--radius-md);">`;
+                            qrDisplay.style.display = 'block';
+                        }
+
+                        const bankDisplay = document.getElementById('bankDetailsDisplay');
+                        if (settings.bank_account_number) {
+                            bankDisplay.innerHTML = `
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>Bank:</strong> ${settings.bank_name || 'N/A'}</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>A/C Name:</strong> ${settings.bank_account_name || 'N/A'}</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>A/C No:</strong> ${settings.bank_account_number}</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>IFSC Code:</strong> ${settings.bank_ifsc || 'N/A'}</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>Branch:</strong> ${settings.bank_branch || 'N/A'}</p>
+                            `;
+                        } else {
+                            // Fallback to hardcoded if settings not configured yet
+                            bankDisplay.innerHTML = `
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>Bank:</strong> South Indian Bank</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>A/C Name:</strong> Jackson J</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>A/C No:</strong> 0678053000000678</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>IFSC Code:</strong> SIBL0000678</p>
+                                <p style="margin: 5px 0; font-size: 0.95rem;"><strong>Branch:</strong> Nedunkandam Branch</p>
+                            `;
+                        }
+                    } catch (error) {
+                        console.error("Error loading payment settings", error);
+                    }
+                }
+                
+                await loadPaymentSettings();
+
+                // Automatically select UPI since it's the only option now
+                selectPayment('UPI');
+
+                await loadAddresses();
+                renderSummary();
+            } catch (error) {
+                ui.showToast('Error loading checkout requirements', 'error');
+            }
+        }
+
+        async function loadAddresses() {
+            if (!api.isLoggedIn()) {
+                document.getElementById('addAddressBtn').style.display = 'none';
+                document.getElementById('addressList').innerHTML = '<p>Please provide your delivery details below.</p>';
+                showAddressForm();
+                return;
+            }
+
+            try {
+                userAddresses = await api.getAddresses();
+                const container = document.getElementById('addressList');
+                if (userAddresses.length === 0) {
+                    container.innerHTML = '<p>Please add a delivery address.</p>';
+                    showAddressForm();
+                } else {
+                    container.innerHTML = userAddresses.map(a => `
+                        <div class="address-card ${a.is_default || selectedAddressId === a.id ? 'selected' : ''}" onclick="selectAddress(${a.id}, this)">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div>
+                                    <strong>${a.full_name}</strong> - ${a.phone}<br>
+                                    ${a.address_line1}, ${a.address_line2 ? a.address_line2 + ',' : ''} ${a.city}<br>
+                                    ${a.state}, ${a.postal_code}
+                                </div>
+                                <button type="button" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="event.stopPropagation(); editAddress(${a.id})">Edit</button>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    if(!selectedAddressId) {
+                        const defaultAddr = userAddresses.find(a => a.is_default) || userAddresses[0];
+                        if (defaultAddr) selectedAddressId = defaultAddr.id;
+                    }
+                }
+            } catch (error) {
+                ui.showToast('Error loading addresses', 'error');
+            }
+        }
+
+        function selectAddress(id, element) {
+            selectedAddressId = id;
+            document.querySelectorAll('.address-card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function showAddressForm() {
+            document.getElementById('addressForm').style.display = 'block';
+        }
+        function hideAddressForm() {
+            document.getElementById('addressForm').style.display = 'none';
+            document.getElementById('addressForm').reset();
+            document.getElementById('a_id').value = '';
+        }
+
+        function editAddress(id) {
+            const address = userAddresses.find(a => a.id === id);
+            if (!address) return;
+            
+            document.getElementById('a_id').value = address.id;
+            document.getElementById('a_name').value = address.full_name;
+            document.getElementById('a_email').value = address.email || '';
+            document.getElementById('a_phone').value = address.phone;
+            document.getElementById('a_line1').value = address.address_line1;
+            document.getElementById('a_line2').value = address.address_line2 || '';
+            document.getElementById('a_city').value = address.city;
+            document.getElementById('a_state').value = address.state;
+            document.getElementById('a_pin').value = address.postal_code;
+            
+            showAddressForm();
+        }
+
+        function editGuestAddress() {
+            if (!guestAddress) return;
+            document.getElementById('a_id').value = '';
+            document.getElementById('a_name').value = guestAddress.full_name;
+            document.getElementById('a_email').value = guestAddress.email || '';
+            document.getElementById('a_phone').value = guestAddress.phone;
+            document.getElementById('a_line1').value = guestAddress.address_line1;
+            document.getElementById('a_line2').value = guestAddress.address_line2 || '';
+            document.getElementById('a_city').value = guestAddress.city;
+            document.getElementById('a_state').value = guestAddress.state;
+            document.getElementById('a_pin').value = guestAddress.postal_code;
+            
+            showAddressForm();
+        }
+
+        document.getElementById('addressForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                full_name: document.getElementById('a_name').value,
+                email: document.getElementById('a_email').value,
+                phone: document.getElementById('a_phone').value,
+                address_line1: document.getElementById('a_line1').value,
+                address_line2: document.getElementById('a_line2').value,
+                city: document.getElementById('a_city').value,
+                state: document.getElementById('a_state').value,
+                postal_code: document.getElementById('a_pin').value,
+            };
+
+            if (api.isLoggedIn()) {
+                try {
+                    const editId = document.getElementById('a_id').value;
+                    if (editId) {
+                        await api.updateAddress(editId, data);
+                        ui.showToast('Address updated successfully');
+                    } else {
+                        const res = await api.addAddress(data);
+                        selectedAddressId = res.id;
+                        ui.showToast('Address added successfully');
+                    }
+                    hideAddressForm();
+                    e.target.reset();
+                    document.getElementById('a_id').value = '';
+                    await loadAddresses();
+                } catch (error) {
+                    ui.showToast(error.message || 'Failed to save address', 'error');
+                }
+            } else {
+                guestAddress = data;
+                hideAddressForm();
+                document.getElementById('addressList').innerHTML = `
+                    <div class="address-card selected">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <strong>${data.full_name}</strong> - ${data.phone}<br>
+                                ${data.address_line1}, ${data.address_line2 ? data.address_line2 + ',' : ''} ${data.city}<br>
+                                ${data.state}, ${data.postal_code}
+                            </div>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="editGuestAddress()">Edit</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('addAddressBtn').style.display = 'none';
+                ui.showToast('Guest address saved');
+            }
+        });
+
+        function selectPayment(method) {
+            selectedPayment = method;
+            document.getElementById('pm_upi').classList.remove('selected');
+            if (document.getElementById('pm_cod')) document.getElementById('pm_cod').classList.remove('selected');
+            
+            document.getElementById(`pm_${method.toLowerCase()}`).classList.add('selected');
+            document.querySelector(`input[value="${method}"]`).checked = true;
+
+            document.getElementById('upiDetails').style.display = method === 'UPI' ? 'block' : 'none';
+            renderSummary(); // Recalculate if COD charge applies
+        }
+
+        function renderSummary() {
+            subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            const serviceCharge = 9;
+            const total = subtotal + serviceCharge;
+            
+            document.getElementById('c_subtotal').textContent = ui.formatCurrency(subtotal);
+            document.getElementById('c_service_charge').textContent = ui.formatCurrency(serviceCharge);
+            document.getElementById('c_total').textContent = ui.formatCurrency(total);
+
+            const itemsContainer = document.getElementById('checkoutItems');
+            itemsContainer.innerHTML = cart.map(item => `
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 500;">${item.name || item.product_name}</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem;">
+                            ${item.variant ? item.variant.weight_value + item.variant.weight_unit : item.variant_details}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                            <button class="btn btn-outline" style="padding: 2px 8px;" onclick="updateCheckoutQuantity(${item.variant_id || item.variant.id}, ${item.quantity - 1})">-</button>
+                            <span style="font-weight: bold;">${item.quantity}</span>
+                            <button class="btn btn-outline" style="padding: 2px 8px;" onclick="updateCheckoutQuantity(${item.variant_id || item.variant.id}, ${item.quantity + 1})" ${item.quantity >= 6 ? 'disabled' : ''}>+</button>
+                        </div>
+                    </div>
+                    <div style="font-weight: 500; text-align: right;">
+                        ${ui.formatCurrency(item.price * item.quantity)}<br>
+                        <small style="color: var(--text-muted);">${ui.formatCurrency(item.price)} each</small>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateCheckoutQuantity(variantId, newQty) {
+            if (newQty > 6) {
+                ui.showToast('Maximum 6 units allowed per item', 'error');
+                return;
+            }
+            api.updateCartItem(variantId, newQty);
+            // Refresh local cart variable and re-render
+            cart = api.getCart();
+            if (cart.length === 0) {
+                window.location.href = '/cart.html';
+                return;
+            }
+            renderSummary();
+        }
+
+        function handlePaymentIssue() {
+            if (!settings.support_whatsapp) {
+                ui.showToast('Support number not configured by admin.', 'error');
+                return;
+            }
+            const cartSummary = cart.map(item => `${item.name || item.product_name} (${item.variant ? item.variant.weight_value + item.variant.weight_unit : item.variant_details}) x ${item.quantity}`).join(', ');
+            const totalAmount = document.getElementById('c_total').textContent;
+            
+            let addressText = "No address selected";
+            if (api.isLoggedIn()) {
+                const addr = userAddresses.find(a => a.id === selectedAddressId);
+                if (addr) {
+                    addressText = `${addr.full_name}, ${addr.phone}\n${addr.address_line1}, ${addr.address_line2 ? addr.address_line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.postal_code}`;
+                }
+            } else if (guestAddress) {
+                const addr = guestAddress;
+                addressText = `${addr.full_name}, ${addr.phone}\n${addr.address_line1}, ${addr.address_line2 ? addr.address_line2 + ', ' : ''}${addr.city}, ${addr.state} - ${addr.postal_code}`;
+            }
+
+            const msg = `Hi Idukki Roots Support,\n\nI am trying to place an order but I'm unable to proceed with the UPI payment.\n\n*Order Details:*\n${cartSummary}\n\n*Total Amount:* ${totalAmount}\n\n*Delivery Address:*\n${addressText}\n\nPlease assist me!`;
+            
+            let phone = settings.support_whatsapp.replace(/\D/g,'');
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        async function placeOrder() {
+            if (api.isLoggedIn() && !selectedAddressId) return ui.showToast('Please select a delivery address', 'error');
+            if (!api.isLoggedIn() && !guestAddress) return ui.showToast('Please provide a delivery address', 'error');
+            if (!selectedPayment) return ui.showToast('Please select a payment method', 'error');
+
+            const btn = document.getElementById('placeOrderBtn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Processing...';
+            btn.disabled = true;
+
+            try {
+                // Validate UPI fields before creating order to avoid stranded orders
+                let utr = null;
+                let file = null;
+                if (selectedPayment === 'UPI') {
+                    utr = document.getElementById('utr').value.trim();
+                    file = document.getElementById('screenshot').files[0];
+                    if (!utr) throw new Error('Please enter the UTR / Transaction ID');
+                    if (!file) throw new Error('Please upload the payment screenshot');
+                }
+
+                const items = cart.map(item => ({ variant_id: item.variant_id || item.variant.id, quantity: item.quantity }));
+                
+                // Step 1: Create Order
+                const checkoutData = {
+                    items,
+                    payment_method: selectedPayment
+                };
+                if (api.isLoggedIn()) checkoutData.address_id = selectedAddressId;
+                else checkoutData.guest_address = guestAddress;
+
+                const orderRes = await api.createOrder(checkoutData);
+
+                // Step 2: Upload Proof if UPI
+                if (selectedPayment === 'UPI') {
+                    btn.textContent = 'Uploading Proof...';
+                    await api.uploadPaymentProof(orderRes.order_id, utr, file);
+                }
+
+                // Success
+                api.clearCart();
+                window.location.href = `/orders.html?success=true&order=${orderRes.order_number}`;
+
+            } catch (error) {
+                ui.showToast(error.message, 'error');
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        initCheckout();
+    </script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .cart-item img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+            margin-right: 20px;
+        }
+        .cart-item-details { flex-grow: 1; }
+        .cart-item-title { font-weight: 600; margin-bottom: 5px; }
+        .cart-item-variant { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px; }
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .qty-btn {
+            width: 30px; height: 30px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .cart-summary {
+            background: var(--surface-color);
+            padding: 30px;
+            border-radius: var(--radius-lg);
+            position: sticky;
+            top: 100px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .summary-total {
+            font-size: 1.25rem;
+            font-weight: 700;
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links"></div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-nav">
+            <a href="javascript:history.back()">&larr; Back</a>
+            <span class="nav-sep">/</span>
+            <a href="/">Home</a>
+            <span class="nav-sep">/</span>
+            <a href="/products.html">Products</a>
+        </div>
+        <h1 style="margin-top: 20px;">Your Cart</h1>
+        <div class="checkout-grid" id="cartContainer">
+            <!-- Rendered by JS -->
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        function updateQty(variant_id, current, change) {
+            let newQty = current + change;
+            if (newQty > 6) {
+                ui.showToast('Maximum 6 units allowed per item', 'error');
+                newQty = 6;
+            }
+            api.updateCartItem(variant_id, newQty);
+            renderCart();
+        }
+
+        function remove(variant_id) {
+            api.updateCartItem(variant_id, 0);
+            renderCart();
+        }
+
+        async function renderCart() {
+            const cart = api.getCart();
+            const c = document.getElementById('cartContainer');
+            
+            if (cart.length === 0) {
+                c.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 50px 0;">
+                        <h2>Your cart is empty</h2>
+                        <p style="margin: 20px 0;">Looks like you haven't added anything yet.</p>
+                        <a href="/products.html" class="btn btn-primary">Start Shopping</a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Hardcoded service charge of 9 rs
+            let serviceCharge = 9;
+
+            let subtotal = 0;
+            const itemsHtml = cart.map(item => {
+                const itemTotal = item.price * item.quantity;
+                subtotal += itemTotal;
+                return `
+                    <div class="cart-item">
+                        <img src="${item.image || 'https://placehold.co/100x100?text=Img'}" alt="${item.product_name}">
+                        <div class="cart-item-details">
+                            <div class="cart-item-title">${item.product_name}</div>
+                            <div class="cart-item-variant">${item.variant_details} - ${ui.formatCurrency(item.price)}</div>
+                            <div class="qty-controls">
+                                <button class="qty-btn" onclick="updateQty(${item.variant_id}, ${item.quantity}, -1)">-</button>
+                                <span>${item.quantity}</span>
+                                <button class="qty-btn" onclick="updateQty(${item.variant_id}, ${item.quantity}, 1)">+</button>
+                            </div>
+                        </div>
+                        <div style="font-weight: 600;">
+                            ${ui.formatCurrency(itemTotal)}
+                            <div style="text-align: right; margin-top: 10px;">
+                                <a href="#" onclick="remove(${item.variant_id}); return false;" style="color: var(--error); font-size: 0.85rem;">Remove</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            c.innerHTML = `
+                <div class="card">
+                    ${itemsHtml}
+                </div>
+                <div>
+                    <div class="cart-summary">
+                        <h3>Order Summary</h3>
+                        <div class="summary-row" style="margin-top: 20px; display: flex; justify-content: space-between;">
+                            <span>Subtotal</span>
+                            <span>${ui.formatCurrency(subtotal)}</span>
+                        </div>
+                        <div class="summary-row" style="margin-top: 10px; display: flex; justify-content: space-between;">
+                            <span>Shipping</span>
+                            <span style="color: var(--success); font-weight: bold;">FREE</span>
+                        </div>
+                        <div class="summary-row" style="margin-top: 10px; display: flex; justify-content: space-between;">
+                            <span>Service Charge</span>
+                            <span>${ui.formatCurrency(serviceCharge)}</span>
+                        </div>
+                        <div class="summary-row" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 1.25rem; font-weight: bold; display: flex; justify-content: space-between;">
+                            <span>Total</span>
+                            <span>${ui.formatCurrency(subtotal + serviceCharge)}</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 15px; margin-bottom: 20px;">Final amount to be paid at checkout.</p>
+                        <a href="/checkout.html" class="btn btn-primary" style="width: 100%;">Proceed to Checkout</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        renderCart();
+    </script>
+</body>
+</html>

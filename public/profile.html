@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Idukki Roots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            margin-top: 40px;
+        }
+        .profile-sidebar {
+            background: var(--surface-color);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            height: fit-content;
+        }
+        .profile-sidebar button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--text-main);
+            border-radius: var(--radius-md);
+            margin-bottom: 5px;
+            transition: var(--transition);
+        }
+        .profile-sidebar button:hover, .profile-sidebar button.active {
+            background: rgba(47, 133, 90, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .profile-content {
+            background: var(--surface-color);
+            padding: 30px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            min-height: 500px;
+        }
+        .order-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+        .order-item:last-child {
+            border-bottom: none;
+        }
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-processing { background: #e0e7ff; color: #4f46e5; }
+        .status-shipped { background: #dcfce7; color: #16a34a; }
+        .status-delivered { background: #dcfce7; color: #16a34a; }
+        .status-cancelled { background: #fee2e2; color: #dc2626; }
+        .status-verification { background: #fce7f3; color: #db2777; }
+
+        .hidden { display: none; }
+        
+        @media (max-width: 768px) {
+            .profile-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">Idukki Roots</a>
+            <div class="nav-links">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <h1 style="margin-top: 40px;">My Account</h1>
+        
+        <div class="profile-layout">
+            <div class="profile-sidebar">
+                <button class="active" onclick="switchTab('profile')">Profile Details</button>
+                <button onclick="switchTab('orders')">Order History</button>
+                <button onclick="api.logout()">Logout</button>
+            </div>
+            
+            <div class="profile-content">
+                <!-- Profile Tab -->
+                <div id="tab-profile">
+                    <h2>Profile Details</h2>
+                    <div style="margin-top: 20px; line-height: 2;">
+                        <p><strong>Name:</strong> <span id="u_name">Loading...</span></p>
+                        <p><strong>Email:</strong> <span id="u_email">Loading...</span></p>
+                        <p><strong>Role:</strong> <span id="u_role">Loading...</span></p>
+                    </div>
+                </div>
+
+                <!-- Orders Tab -->
+                <div id="tab-orders" class="hidden">
+                    <h2>Order History</h2>
+                    <div id="ordersList" style="margin-top: 20px;">
+                        <p>Loading orders...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer style="margin-top: 60px;">
+        <div class="container" style="text-align: center;">
+            <p>&copy; 2026 Idukki Roots. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/js/api.js"></script>
+    <script>
+        if (!api.isLoggedIn()) {
+            window.location.href = '/?login=true';
+        }
+
+        const user = api.getUser();
+        document.getElementById('u_name').textContent = user.first_name + ' ' + user.last_name;
+        document.getElementById('u_email').textContent = user.email;
+        document.getElementById('u_role').textContent = user.role;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.profile-sidebar button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('tab-profile').classList.add('hidden');
+            document.getElementById('tab-orders').classList.add('hidden');
+            
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            if (tabId === 'orders') {
+                loadOrders();
+            }
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'PENDING': return '<span class="status-badge status-pending">Pending Payment</span>';
+                case 'PENDING_VERIFICATION': return '<span class="status-badge status-verification">Payment Verification</span>';
+                case 'PROCESSING': return '<span class="status-badge status-processing">Processing</span>';
+                case 'SHIPPED': return '<span class="status-badge status-shipped">Shipped</span>';
+                case 'DELIVERED': return '<span class="status-badge status-delivered">Delivered</span>';
+                case 'CANCELLED': return '<span class="status-badge status-cancelled">Cancelled</span>';
+                default: return `<span class="status-badge">${status}</span>`;
+            }
+        }
+
+        async function loadOrders() {
+            const container = document.getElementById('ordersList');
+            try {
+                const orders = await api.fetchJSON('/orders/my-orders');
+                
+                if (orders.length === 0) {
+                    container.innerHTML = '<p>You have no orders yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = orders.map(o => `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <div>
+                                <h3 style="margin: 0; font-size: 1.1rem;">Order #${o.order_number}</h3>
+                                <small style="color: var(--text-muted);">${new Date(o.created_at).toLocaleString()}</small>
+                            </div>
+                            <div>
+                                ${getStatusBadge(o.payment_status === 'PAID' ? o.status : o.payment_status)}
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            ${o.items.map(item => `
+                                <div class="order-item">
+                                    <span>${item.quantity}x ${item.product_name} (${item.variant_details})</span>
+                                    <span>${ui.formatCurrency(item.price * item.quantity)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 15px;">
+                            <div>
+                                <p><strong>Total: ${ui.formatCurrency(o.total)}</strong></p>
+                            </div>
+                            <div>
+                                ${o.cancel_request_status ? 
+                                    `<span style="color: var(--warning); font-size: 0.9rem;">Cancellation Request: ${o.cancel_request_status}</span>` : 
+                                    (['PENDING', 'PENDING_VERIFICATION', 'PROCESSING'].includes(o.status) ? 
+                                        `<button class="btn btn-outline" style="padding: 5px 15px; border-color: var(--error); color: var(--error);" onclick="requestCancellation(${o.id})">Cancel Order</button>` 
+                                        : '')
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                container.innerHTML = `<p style="color: var(--error);">Error loading orders: ${error.message}</p>`;
+            }
+        }
+
+        async function requestCancellation(orderId) {
+            const gpay = prompt("Please enter your GPay number for the refund:");
+            if (!gpay) return;
+
+            try {
+                await api.fetchJSON(`/orders/${orderId}/cancel-request`, {
+                    method: 'POST',
+                    body: JSON.stringify({ refund_gpay_number: gpay })
+                });
+                ui.showToast('Cancellation request submitted.');
+                loadOrders();
+            } catch (error) {
+                ui.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
